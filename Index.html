@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>予約管理システム</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                "Hiragino Kaku Gothic ProN",
+                "Yu Gothic",
+                Meiryo,
+                sans-serif;
+
+            background: #f4f6f8;
+            color: #222;
+        }
+
+        header {
+            background: #1f4e79;
+            color: white;
+            padding: 22px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .container {
+            width: min(1100px, 94%);
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            border-left: 5px solid #1f4e79;
+            padding-left: 10px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 7px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 16px;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .add-button {
+            background: #198754;
+            color: white;
+        }
+
+        .add-button:hover {
+            background: #146c43;
+        }
+
+        .delete-button {
+            background: #dc3545;
+            color: white;
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+
+        .delete-button:hover {
+            background: #bb2d3b;
+        }
+
+        .message {
+            margin-top: 18px;
+            padding: 13px;
+            border-radius: 7px;
+            display: none;
+        }
+
+        .success {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .warning {
+            background: #fff3cd;
+            color: #664d03;
+        }
+
+        .capacity-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #eef5fb;
+            border-radius: 8px;
+        }
+
+        .capacity-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1f4e79;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th {
+            background: #1f4e79;
+            color: white;
+            padding: 13px 10px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f5f9fc;
+        }
+
+        .total-box {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .summary {
+            background: #eef5fb;
+            padding: 15px 20px;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .summary strong {
+            font-size: 25px;
+            color: #1f4e79;
+        }
+
+        .full {
+            color: #dc3545 !important;
+        }
+
+        .remaining {
+            color: #198754 !important;
+        }
+
+        @media (max-width: 800px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .add-button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>予約管理システム</h1>
+</header>
+
+<div class="container">
+
+    <!-- 予約登録 -->
+    <div class="card">
+
+        <h2>予約登録</h2>
+
+        <form id="reservationForm">
+
+            <div class="form-row">
+
+                <div>
+                    <label for="reservationDate">
+                        予約日時
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="reservationDate"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="representativeName">
+                        代表者名
+                    </label>
+
+                    <input
+                        type="text"
+                        id="representativeName"
+                        placeholder="例：山田太郎"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="people">
+                        人数
+                    </label>
+
+                    <input
+                        type="number"
+                        id="people"
+                        min="1"
+                        max="100"
+                        placeholder="例：4"
+                        required
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    class="add-button"
+                >
+                    予約を登録
+                </button>
+
+            </div>
+
+        </form>
+
+        <div id="message" class="message"></div>
+
+        <div class="capacity-info">
+
+            <div>
+                選択した日時の現在の予約人数
+            </div>
+
+            <div>
+                <span
+                    id="currentPeople"
+                    class="capacity-number"
+                >
+                    0
+                </span>
+                人 / 100人
+            </div>
+
+            <div>
+                残り
+                <span
+                    id="remainingPeople"
+                    class="capacity-number remaining"
+                >
+                    100
+                </span>
+                人
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- 予約一覧 -->
+    <div class="card">
+
+        <h2>予約一覧</h2>
+
+        <div class="total-box">
+
+            <div class="summary">
+                登録件数<br>
+                <strong id="reservationCount">0</strong>
+                件
+            </div>
+
+            <div class="summary">
+                全予約人数<br>
+                <strong id="totalPeople">0</strong>
+                人
+            </div>
+
+        </div>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>登録順</th>
+                        <th>予約日時</th>
+                        <th>代表者</th>
+                        <th>人数</th>
+                        <th>登録日時</th>
+                        <th>操作</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="reservationTableBody">
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    // ==========================
+    // 設定
+    // ==========================
+
+    const MAX_PEOPLE = 100;
+
+    const STORAGE_KEY = "reservationData";
+
+
+    // ==========================
+    // HTML要素
+    // ==========================
+
+    const form =
+        document.getElementById("reservationForm");
+
+    const reservationDate =
+        document.getElementById("reservationDate");
+
+    const representativeName =
+        document.getElementById("representativeName");
+
+    const people =
+        document.getElementById("people");
+
+    const message =
+        document.getElementById("message");
+
+    const currentPeople =
+        document.getElementById("currentPeople");
+
+    const remainingPeople =
+        document.getElementById("remainingPeople");
+
+    const tableBody =
+        document.getElementById("reservationTableBody");
+
+    const reservationCount =
+        document.getElementById("reservationCount");
+
+    const totalPeople =
+        document.getElementById("totalPeople");
+
+
+    // ==========================
+    // 予約データ読み込み
+    // ==========================
+
+    let reservations =
+        JSON.parse(
+            localStorage.getItem(STORAGE_KEY)
+        ) || [];
+
+
+    // ==========================
+    // データ保存
+    // ==========================
+
+    function saveReservations() {
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(reservations)
+        );
+
+    }
+
+
+    // ==========================
+    // メッセージ表示
+    // ==========================
+
+    function showMessage(text, type) {
+
+        message.textContent = text;
+
+        message.className =
+            "message " + type;
+
+        message.style.display = "block";
+
+    }
+
+
+    function hideMessage() {
+
+        message.style.display = "none";
+
+    }
+
+
+    // ==========================
+    // 同じ日時の予約人数を計算
+    // ==========================
+
+    function getPeopleAtTime(dateTime) {
+
+        return reservations
+            .filter(reservation =>
+                reservation.reservationDate === dateTime
+            )
+            .reduce(
+                (total, reservation) =>
+                    total + reservation.people,
+                0
+            );
+
+    }
+
+
+    // ==========================
+    // 選択中の日時の人数表示
+    // ==========================
+
+    function updateCapacityDisplay() {
+
+        const selectedDate =
+            reservationDate.value;
+
+        if (!selectedDate) {
+
+            currentPeople.textContent = "0";
+
+            remainingPeople.textContent =
+                MAX_PEOPLE;
+
+            return;
+        }
+
+        const current =
+            getPeopleAtTime(selectedDate);
+
+        const remaining =
+            MAX_PEOPLE - current;
+
+        currentPeople.textContent =
+            current;
+
+        remainingPeople.textContent =
+            Math.max(remaining, 0);
+
+        if (remaining <= 0) {
+
+            currentPeople.classList.add("full");
+            remainingPeople.classList.add("full");
+
+        } else {
+
+            currentPeople.classList.remove("full");
+            remainingPeople.classList.remove("full");
+
+        }
+
+    }
+
+
+    // ==========================
+    // 予約登録
+    // ==========================
+
+    form.addEventListener(
+        "submit",
+        function(event) {
+
+            event.preventDefault();
+
+            hideMessage();
+
+
+            const dateTime =
+                reservationDate.value.trim();
+
+            const name =
+                representativeName.value.trim();
+
+            const numberOfPeople =
+                Number(people.value);
+
+
+            // 入力チェック
+
+            if (!dateTime) {
+
+                showMessage(
+                    "予約日時を入力してください。",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            if (!name) {
+
+                showMessage(
+                    "代表者名を入力してください。",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            if (
+                !Number.isInteger(numberOfPeople) ||
+                numberOfPeople < 1
+            ) {
+
+                showMessage(
+                    "人数は1人以上で入力してください。",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            if (numberOfPeople > MAX_PEOPLE) {
+
+                showMessage(
+                    "1件の予約で100人を超える人数は登録できません。",
+                    "error"
+                );
+
+                return;
+            }
+
+
+            // 同じ日時の現在人数を取得
+
+            const current =
+                getPeopleAtTime(dateTime);
+
+
+            const afterReservation =
+                current + numberOfPeople;
+
+
+            // 100人を超える場合
+
+            if (afterReservation > MAX_PEOPLE) {
+
+                showMessage(
+                    `登録できません。この時間帯は現在${current}人です。` +
+                    `今回の${numberOfPeople}人を追加すると` +
+                    `${afterReservation}人となり、100人を超えます。`,
+                    "error"
+                );
+
+                return;
+            }
+
+
+            // ==========================
+            // 新しい予約を作成
+            // ==========================
+
+            const newReservation = {
+
+                id:
+                    Date.now().toString() +
+                    Math.random()
+                        .toString(36)
+                        .substring(2),
+
+                reservationDate:
+                    dateTime,
+
+                representativeName:
+                    name,
+
+                people:
+                    numberOfPeople,
+
+                createdAt:
+                    new Date().toISOString()
+
+            };
+
+
+            // 配列の最後に追加
+            // → 登録順を維持
+
+            reservations.push(
+                newReservation
+            );
+
+
+            saveReservations();
+
+            renderReservations();
+
+
+            showMessage(
+                "予約を登録しました。",
+                "success"
+            );
+
+
+            // 入力欄をリセット
+
+            representativeName.value = "";
+
+            people.value = "";
+
+            updateCapacityDisplay();
+
+        }
+    );
+
+
+    // ==========================
+    // 予約削除
+    // ==========================
+
+    function deleteReservation(id) {
+
+        const reservation =
+            reservations.find(
+                item => item.id === id
+            );
+
+
+        if (!reservation) {
+
+            showMessage(
+                "予約が見つかりません。",
+                "error"
+            );
+
+            return;
+        }
+
+
+        // 1回目の確認
+
+        const firstConfirm =
+            confirm(
+                "この予約を削除しますか？\n\n" +
+                `予約日時：${formatDateTime(reservation.reservationDate)}\n` +
+                `代表者：${reservation.representativeName}\n` +
+                `人数：${reservation.people}人`
+            );
+
+
+        if (!firstConfirm) {
+
+            return;
+        }
+
+
+        // 2回目の確認
+
+        const secondConfirm =
+            confirm(
+                "【最終確認】\n\n" +
+                "この予約を本当に削除しますか？\n" +
+                "削除すると予約一覧から消えます。"
+            );
+
+
+        if (!secondConfirm) {
+
+            return;
+        }
+
+
+        // 削除
+
+        reservations =
+            reservations.filter(
+                item => item.id !== id
+            );
+
+
+        saveReservations();
+
+        renderReservations();
+
+        updateCapacityDisplay();
+
+
+        showMessage(
+            "予約を削除しました。",
+            "success"
+        );
+
+    }
+
+
+    // ==========================
+    // 日時を見やすくする
+    // ==========================
+
+    function formatDateTime(dateTime) {
+
+        const date =
+            new Date(dateTime);
+
+        if (isNaN(date.getTime())) {
+
+            return dateTime;
+
+        }
+
+        const year =
+            date.getFullYear();
+
+        const month =
+            String(date.getMonth() + 1)
+                .padStart(2, "0");
+
+        const day =
+            String(date.getDate())
+                .padStart(2, "0");
+
+        const hours =
+            String(date.getHours())
+                .padStart(2, "0");
+
+        const minutes =
+            String(date.getMinutes())
+                .padStart(2, "0");
+
+        return (
+            `${year}/${month}/${day} ` +
+            `${hours}:${minutes}`
+        );
+
+    }
+
+
+    // ==========================
+    // 登録日時を表示
+    // ==========================
+
+    function formatCreatedAt(createdAt) {
+
+        const date =
+            new Date(createdAt);
+
+        const year =
+            date.getFullYear();
+
+        const month =
+            String(date.getMonth() + 1)
+                .padStart(2, "0");
+
+        const day =
+            String(date.getDate())
+                .padStart(2, "0");
+
+        const hours =
+            String(date.getHours())
+                .padStart(2, "0");
+
+        const minutes =
+            String(date.getMinutes())
+                .padStart(2, "0");
+
+        const seconds =
+            String(date.getSeconds())
+                .padStart(2, "0");
+
+        return (
+            `${year}/${month}/${day} ` +
+            `${hours}:${minutes}:${seconds}`
+        );
+
+    }
+
+
+    // ==========================
+    // 予約一覧を表示
+    // ==========================
+
+    function renderReservations() {
+
+        tableBody.innerHTML = "";
+
+
+        reservations.forEach(
+            (reservation, index) => {
+
+                const row =
+                    document.createElement("tr");
+
+
+                row.innerHTML = `
+
+                    <td>
+                        ${index + 1}
+                    </td>
+
+                    <td>
+                        <strong>
+                            ${escapeHtml(
+                                formatDateTime(
+                                    reservation.reservationDate
+                                )
+                            )}
+                        </strong>
+                    </td>
+
+                    <td>
+                        ${escapeHtml(
+                            reservation.representativeName
+                        )}
+                    </td>
+
+                    <td>
+                        ${reservation.people}人
+                    </td>
+
+                    <td>
+                        ${formatCreatedAt(
+                            reservation.createdAt
+                        )}
+                    </td>
+
+                    <td>
+
+                        <button
+                            class="delete-button"
+                            onclick="deleteReservation('${reservation.id}')"
+                        >
+                            削除
+                        </button>
+
+                    </td>
+
+                `;
+
+
+                tableBody.appendChild(row);
+
+            }
+        );
+
+
+        // 件数
+
+        reservationCount.textContent =
+            reservations.length;
+
+
+        // 全人数
+
+        const allPeople =
+            reservations.reduce(
+                (total, reservation) =>
+                    total + reservation.people,
+                0
+            );
+
+
+        totalPeople.textContent =
+            allPeople;
+
+    }
+
+
+    // ==========================
+    // HTMLエスケープ
+    // ==========================
+
+    function escapeHtml(value) {
+
+        const div =
+            document.createElement("div");
+
+        div.textContent = value;
+
+        return div.innerHTML;
+
+    }
+
+
+    // ==========================
+    // 日時変更時
+    // ==========================
+
+    reservationDate.addEventListener(
+        "change",
+        updateCapacityDisplay
+    );
+
+
+    // ==========================
+    // 初期表示
+    // ==========================
+
+    renderReservations();
+
+    updateCapacityDisplay();
+
+</script>
+
+</body>
+</html>
